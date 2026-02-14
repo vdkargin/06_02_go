@@ -1,0 +1,44 @@
+name: Build and Test Go Server
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.21' # Укажите нужную версию Go
+
+      - name: Build executable
+        run: go build -o dummy-server.bin main.go
+
+      - name: Run server and Test with curl
+        run: |
+          # Запуск сервера в фоновом режиме
+          ./dummy-server.bin &
+
+          # Даем серверу 2 секунды на запуск
+          sleep 2
+
+          # Проверка (замените порт 8080 на ваш фактический порт)
+          curl -v http://localhost:8080
+
+          # Завершаем процесс сервера после теста
+          kill $!
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dummy-server-executable
+          path: dummy-server.bin
+          retention-days: 5
